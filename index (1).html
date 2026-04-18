@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Vale a Pena – Calculadora</title>
+
+<meta name="theme-color" content="#7f00ff">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0a0a0a;
+    color: white;
+}
+
+.header {
+    background: linear-gradient(135deg, #7f00ff, #a855f7);
+    padding: 25px;
+    border-radius: 0 0 25px 25px;
+    text-align: center;
+}
+
+.header h2 {
+    margin: 0;
+}
+
+.header p {
+    margin-top: 10px;
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: #1c1c1e;
+    padding: 15px;
+    border-radius: 15px;
+    margin-bottom: 15px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+    border: none;
+    background: #2c2c2e;
+    color: white;
+}
+
+button, a.button-link {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.primary { background: #a855f7; color: white; }
+.secondary { background: #27272a; color: white; }
+.support { background: #22c55e; color: white; }
+
+.result {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 17px;
+}
+
+.badge {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.green { background: #16a34a; }
+.yellow { background: #eab308; color: black; }
+.red { background: #dc2626; }
+
+.alerta {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #f87171;
+}
+
+.ia {
+    margin-top: 10px;
+    font-size: 15px;
+}
+
+.history-item {
+    background: #2c2c2e;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 8px;
+}
+
+canvas {
+    margin-top: 15px;
+}
+
+.donate-text {
+    font-size: 13px;
+    margin-top: 15px;
+    text-align: center;
+    opacity: 0.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>💸 Vale a Pena?</h2>
+    <p>Antes de comprar qualquer coisa…<br>descubra se realmente vale a pena.</p>
+</div>
+
+<div class="container">
+
+<div class="card">
+    <input type="text" id="nome" placeholder="Produto">
+    <input type="number" id="preco" placeholder="Preço (R$)">
+    <input type="number" id="usoSemana" placeholder="Usos por semana">
+    <input type="number" id="meses" placeholder="Por quantos meses">
+
+    <button class="primary" onclick="calcular()">Calcular agora</button>
+    <button class="secondary" onclick="modoRealista()">Seja honesto comigo 😅</button>
+
+    <div class="result" id="resultado"></div>
+    <div id="classificacao"></div>
+    <div class="ia" id="ia"></div>
+    <div class="alerta" id="alerta"></div>
+
+    <canvas id="grafico"></canvas>
+
+    <button class="primary" onclick="comprar()">Comprar mesmo assim 🛒</button>
+
+    <div class="donate-text">
+        Se essa ferramenta te ajudou, considere apoiar para que possamos melhorar ainda mais 🙏
+    </div>
+
+    <a href="https://mpago.la/1mYQhTE" target="_blank" class="button-link support">
+        ❤️ APOIAR O PROJETO
+    </a>
+</div>
+
+<div class="card">
+    <h3>📊 Histórico</h3>
+    <div id="historico"></div>
+    <button class="secondary" onclick="limparHistorico()">Limpar histórico</button>
+</div>
+
+</div>
+
+<script>
+function calcular() {
+    let nome = document.getElementById('nome').value || "Produto";
+    let preco = parseFloat(document.getElementById('preco').value);
+    let usoSemana = parseFloat(document.getElementById('usoSemana').value);
+    let meses = parseFloat(document.getElementById('meses').value);
+
+    if (!preco || !usoSemana || !meses) {
+        alert("Preencha todos os campos!");
+        return;
+    }
+
+    let totalUsos = usoSemana * 4 * meses;
+    let custoUso = preco / totalUsos;
+
+    document.getElementById('resultado').innerHTML =
+        `<b>${nome}</b><br>
+        Você usará <b>${totalUsos}</b> vezes<br>
+        <b>R$ ${custoUso.toFixed(2)}</b> por uso`;
+
+    let texto = "", classe = "";
+
+    if (custoUso < 2) {
+        texto = "🟢 Excelente decisão";
+        classe = "green";
+    } else if (custoUso <= 10) {
+        texto = "🟡 Pode valer a pena";
+        classe = "yellow";
+    } else {
+        texto = "🔴 Alto custo por uso";
+        classe = "red";
+    }
+
+    document.getElementById('classificacao').innerHTML =
+        `<div class="badge ${classe}">${texto}</div>`;
+
+    gerarIA(custoUso, totalUsos, preco);
+    gerarGrafico(preco, custoUso);
+    salvarHistorico(nome, preco, custoUso);
+}
+
+function gerarIA(custo, usos, preco) {
+    let msg = "";
+    let alerta = "";
+
+    if (custo < 2) {
+        msg = "🧠 Ótima escolha. Isso tende a compensar no longo prazo.";
+    } else if (custo <= 10) {
+        msg = "🧠 Pode valer… mas avalie se você realmente precisa.";
+    } else {
+        msg = "🧠 Atenção: isso é mais emoção do que necessidade.";
+    }
+
+    if (usos < 10) {
+        alerta = `⚠️ Você vai gastar R$ ${preco} e usar apenas ${usos} vezes. Pense bem.`;
+    }
+
+    document.getElementById('ia').innerHTML = msg;
+    document.getElementById('alerta').innerHTML = alerta;
+}
+
+function gerarGrafico(preco, custo) {
+    let canvas = document.getElementById("grafico");
+    let ctx = canvas.getContext("2d");
+
+    canvas.height = 200;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let escalaPreco = preco / 5;
+    let escalaUso = custo * 20;
+
+    ctx.fillStyle = "#a855f7";
+    ctx.fillRect(60, 200 - escalaPreco, 60, escalaPreco);
+
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(160, 200 - escalaUso, 60, escalaUso);
+
+    ctx.fillStyle = "#fff";
+    ctx.fillText("Preço", 60, 195);
+    ctx.fillText("Custo/Uso", 150, 195);
+}
+
+function modoRealista() {
+    let uso = document.getElementById('usoSemana');
+    let meses = document.getElementById('meses');
+
+    if (uso.value) uso.value = Math.max(1, Math.floor(uso.value * 0.7));
+    if (meses.value) meses.value = Math.max(1, Math.floor(meses.value * 0.7));
+
+    alert("Ajustamos sua expectativa 😏");
+}
+
+function salvarHistorico(nome, preco, custo) {
+    let historico = JSON.parse(localStorage.getItem("historico")) || [];
+
+    historico.unshift({
+        nome,
+        preco,
+        custo: custo.toFixed(2)
+    });
+
+    localStorage.setItem("historico", JSON.stringify(historico));
+    mostrarHistorico();
+}
+
+function mostrarHistorico() {
+    let historico = JSON.parse(localStorage.getItem("historico")) || [];
+    let container = document.getElementById("historico");
+
+    container.innerHTML = "";
+
+    historico.slice(0, 5).forEach(item => {
+        container.innerHTML += `
+            <div class="history-item">
+                <b>${item.nome}</b><br>
+                R$ ${item.preco} → R$ ${item.custo}/uso
+            </div>
+        `;
+    });
+}
+
+function limparHistorico() {
+    localStorage.removeItem("historico");
+    mostrarHistorico();
+}
+
+function comprar() {
+    window.open("https://seulinkafiliado.com", "_blank");
+}
+
+mostrarHistorico();
+</script>
+
+</body>
+</html>
